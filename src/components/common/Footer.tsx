@@ -1,0 +1,182 @@
+import React, { useState } from 'react';
+import { useStore } from '../../context/StoreContext';
+import { ArrowRight, Check } from 'lucide-react';
+
+export const Footer: React.FC = () => {
+  const { settings, openPolicyModal, setCurrentView } = useStore();
+  const [email, setEmail] = useState('');
+  const [subscribed, setSubscribed] = useState(false);
+
+  const handleSubscribe = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email || !email.includes('@')) return;
+    setSubscribed(true);
+  };
+
+  return (
+    <footer className="bg-[#171614] text-[#FAF9F6] border-t border-[#2A2824] pt-14 pb-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Main Footer Links & Newsletter */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 pb-14 border-b border-white/10">
+          
+          {/* Brand Info */}
+          <div className="lg:col-span-4 space-y-4">
+            <span className="font-serif text-2xl tracking-[0.25em] uppercase font-light">
+              {settings.storeName}
+            </span>
+            <p className="text-xs text-[#FAF9F6]/65 leading-relaxed max-w-sm">
+              An independent design studio dedicated to tactile living, sculpted forms, and enduring material integrity. Founded on principles of timeless architecture and slow production.
+            </p>
+            <div className="pt-2 text-xs text-[#FAF9F6]/50 space-y-1">
+              <p>Atelier Inquiries: {settings.supportEmail}</p>
+              <p>Direct Concierge: {settings.supportPhone}</p>
+            </div>
+          </div>
+
+          {/* Quick Links */}
+          <div className="lg:col-span-2 space-y-3">
+            <h5 className="text-[11px] tracking-[0.2em] uppercase font-semibold text-[#B87333]">
+              Curations
+            </h5>
+            <ul className="text-xs space-y-2 text-[#FAF9F6]/70">
+              <li>
+                <button
+                  onClick={() => { setCurrentView('catalog'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                  className="hover:text-white transition-colors"
+                >
+                  Full Catalog
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => {
+                    setCurrentView('catalog');
+                    window.dispatchEvent(new CustomEvent('filter-category', { detail: 'Furniture' }));
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="hover:text-white transition-colors"
+                >
+                  Sculptural Furniture
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => {
+                    setCurrentView('catalog');
+                    window.dispatchEvent(new CustomEvent('filter-category', { detail: 'Lighting' }));
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="hover:text-white transition-colors"
+                >
+                  Ambient Lighting
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => {
+                    setCurrentView('catalog');
+                    window.dispatchEvent(new CustomEvent('filter-category', { detail: 'Ceramics' }));
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="hover:text-white transition-colors"
+                >
+                  Artisanal Ceramics
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => {
+                    setCurrentView('catalog');
+                    window.dispatchEvent(new CustomEvent('filter-category', { detail: 'Leather Goods' }));
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="hover:text-white transition-colors"
+                >
+                  Fine Leather
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          {/* Policies & Care */}
+          <div className="lg:col-span-2 space-y-3">
+            <h5 className="text-[11px] tracking-[0.2em] uppercase font-semibold text-[#B87333]">
+              Client Care
+            </h5>
+            <ul className="text-xs space-y-2 text-[#FAF9F6]/70">
+              <li>
+                <button onClick={() => openPolicyModal('shipping')} className="hover:text-white transition-colors">
+                  White Glove Shipping
+                </button>
+              </li>
+              <li>
+                <button onClick={() => openPolicyModal('returns')} className="hover:text-white transition-colors">
+                  30-Day Returns Policy
+                </button>
+              </li>
+              <li>
+                <button onClick={() => openPolicyModal('privacy')} className="hover:text-white transition-colors">
+                  Privacy & Data Security
+                </button>
+              </li>
+              <li>
+                <button onClick={() => openPolicyModal('terms')} className="hover:text-white transition-colors">
+                  Warranty & Terms
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          {/* Newsletter / Private Dispatch */}
+          <div className="lg:col-span-4 space-y-4">
+            <h5 className="text-[11px] tracking-[0.2em] uppercase font-semibold text-[#B87333]">
+              The Atelier Dispatch
+            </h5>
+            <p className="text-xs text-[#FAF9F6]/65 leading-relaxed">
+              Receive private previews of limited seasonal firings, newly released furniture editions, and design salon dispatches.
+            </p>
+
+            {subscribed ? (
+              <div className="p-3 bg-white/5 border border-white/10 flex items-center gap-2 text-xs text-[#FAF9F6]">
+                <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>You have been subscribed to our private collector dispatch.</span>
+              </div>
+            ) : (
+              <form onSubmit={handleSubscribe} className="space-y-2">
+                <div className="flex">
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    placeholder="Enter your email address"
+                    className="flex-1 bg-white/5 border border-white/20 px-3 py-2 text-xs text-white placeholder-white/40 focus:outline-none focus:border-[#B87333] transition-colors"
+                  />
+                  <button
+                    type="submit"
+                    className="bg-[#FAF9F6] text-[#171614] px-4 py-2 text-xs font-semibold uppercase tracking-wider hover:bg-[#D8D3C8] transition-colors flex items-center gap-1"
+                  >
+                    <span>Join</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <p className="text-[10px] text-[#FAF9F6]/40 leading-normal">
+                  By joining, you agree to receive correspondence. Unsubscribe at any time with one click.
+                </p>
+              </form>
+            )}
+          </div>
+        </div>
+
+        {/* Bottom Credits */}
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-[#FAF9F6]/40 gap-4">
+          <p>© {new Date().getFullYear()} {settings.storeName} ATELIER INC. ALL RIGHTS RESERVED.</p>
+          <div className="flex items-center gap-6">
+            <span>SLOW CRAFT · SUSTAINABLE PRODUCTION</span>
+          </div>
+        </div>
+
+      </div>
+    </footer>
+  );
+};

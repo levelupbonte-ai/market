@@ -1,0 +1,6 @@
+{
+  "name": "AURELIA | Luxury Living & Objects",
+  "description": "A curated luxury lifestyle and design studio featuring artisanal furniture, ambient lighting, fine leather, and handcrafted objects.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
