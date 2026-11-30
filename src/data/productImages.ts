@@ -4,7 +4,7 @@
  */
 
 const FURNITURE_POOL = [
-  "/src/assets/images/hero_atelier_living_1791708098217.jpg",
+  "/assets/images/hero_atelier_living_1791708098217.jpg",
   "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=1000&q=80",
   "https://images.unsplash.com/photo-1544457070-4cd773b4d71e?auto=format&fit=crop&w=1000&q=80",
   "https://images.unsplash.com/photo-1540574163026-643ea20ade25?auto=format&fit=crop&w=1000&q=80",
@@ -32,7 +32,7 @@ const FURNITURE_POOL = [
 ];
 
 const LIGHTING_POOL = [
-  "/src/assets/images/product_brass_lamp_1791708117701.jpg",
+  "/assets/images/product_brass_lamp_1791708117701.jpg",
   "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=1000&q=80",
   "https://images.unsplash.com/photo-1540932239986-30128078f3c5?auto=format&fit=crop&w=1000&q=80",
   "https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?auto=format&fit=crop&w=1000&q=80",
@@ -49,7 +49,7 @@ const LIGHTING_POOL = [
 ];
 
 const CERAMICS_POOL = [
-  "/src/assets/images/product_ceramic_vessel_1791708108292.jpg",
+  "/assets/images/product_ceramic_vessel_1791708108292.jpg",
   "https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=1000&q=80",
   "https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?auto=format&fit=crop&w=1000&q=80",
   "https://images.unsplash.com/photo-1610701596007-11502861dcfa?auto=format&fit=crop&w=1000&q=80",
@@ -63,7 +63,7 @@ const CERAMICS_POOL = [
 ];
 
 const LEATHER_POOL = [
-  "/src/assets/images/product_leather_bag_1791708127744.jpg",
+  "/assets/images/product_leather_bag_1791708127744.jpg",
   "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=1000&q=80",
   "https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&w=1000&q=80",
   "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=1000&q=80",
@@ -79,7 +79,7 @@ const LEATHER_POOL = [
 ];
 
 const FRAGRANCE_POOL = [
-  "/src/assets/images/product_botanical_perfume_1791708136689.jpg",
+  "/assets/images/product_botanical_perfume_1791708136689.jpg",
   "https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=1000&q=80",
   "https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=1000&q=80",
   "https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=1000&q=80",

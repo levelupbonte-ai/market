@@ -79,7 +79,7 @@ export const HeroSection: React.FC = () => {
           <div className="lg:col-span-7 animate-scale-in">
             <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden bg-[#F4F1EA] border border-[#E8E4DA] group">
               <img
-                src="/src/assets/images/hero_atelier_living_1791708098217.jpg"
+                src="/assets/images/hero_atelier_living_1791708098217.jpg"
                 alt="Architectural living room with sculpted oak lounge furniture and warm sunlight"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-700 ease-out"

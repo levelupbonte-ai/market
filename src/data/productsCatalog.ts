@@ -26,11 +26,11 @@ interface ProductBlueprint {
 }
 
 const IMAGES = {
-  FURNITURE: '/src/assets/images/hero_atelier_living_1791708098217.jpg',
-  CERAMICS: '/src/assets/images/product_ceramic_vessel_1791708108292.jpg',
-  LIGHTING: '/src/assets/images/product_brass_lamp_1791708117701.jpg',
-  LEATHER: '/src/assets/images/product_leather_bag_1791708127744.jpg',
-  FRAGRANCE: '/src/assets/images/product_botanical_perfume_1791708136689.jpg'
+  FURNITURE: '/assets/images/hero_atelier_living_1791708098217.jpg',
+  CERAMICS: '/assets/images/product_ceramic_vessel_1791708108292.jpg',
+  LIGHTING: '/assets/images/product_brass_lamp_1791708117701.jpg',
+  LEATHER: '/assets/images/product_leather_bag_1791708127744.jpg',
+  FRAGRANCE: '/assets/images/product_botanical_perfume_1791708136689.jpg'
 };
 
 const BLUEPRINTS: ProductBlueprint[] = [
