@@ -8,7 +8,8 @@ import {
   ShippingMethod,
   ShippingAddress,
   OrderStatus,
-  AuditLog
+  AuditLog,
+  LocalAccountRecord
 } from '../types';
 import {
   INITIAL_PRODUCTS,
@@ -19,13 +20,15 @@ import {
 } from '../data/seedData';
 
 const STORAGE_KEYS = {
-  PRODUCTS: 'aurelia_products_v4',
+  PRODUCTS: 'aurelia_products_v6',
   ORDERS: 'aurelia_orders_v1',
   DISCOUNTS: 'aurelia_discounts_v1',
   SETTINGS: 'aurelia_settings_v1',
   USER: 'aurelia_user_v1',
   AUDIT: 'aurelia_audit_v1',
-  WISHLIST: 'aurelia_wishlist_v1'
+  WISHLIST: 'aurelia_wishlist_v1',
+  LOCAL_ACCOUNTS: 'aurelia_local_accounts_v1',
+  ACTIVE_SESSION: 'aurelia_active_session_v1'
 };
 
 export const AVAILABLE_SHIPPING_METHODS: ShippingMethod[] = [
@@ -102,7 +105,7 @@ class StoreService {
   // --- PRODUCTS ---
   getProducts(): Product[] {
     const products = this.getStorage<Product[]>(STORAGE_KEYS.PRODUCTS, []);
-    if (!products || products.length < 100 || (products[1] && products[1].images[0] === products[0].images[0])) {
+    if (!products || products.length < 250 || (products[1] && products[1].images[0] === products[0].images[0])) {
       this.setStorage(STORAGE_KEYS.PRODUCTS, INITIAL_PRODUCTS);
       return INITIAL_PRODUCTS;
     }
@@ -180,13 +183,238 @@ class StoreService {
     this.logAction('Staff', 'SETTINGS_UPDATED', `Updated store configuration & policy parameters.`);
   }
 
-  // --- USER / CUSTOMER ---
+  // --- USER / CUSTOMER & LOCAL SESSION AUTH ---
+  getGuestUser(): CustomerUser {
+    return {
+      id: 'guest',
+      email: 'visiteur@session-locale.local',
+      fullName: 'Visiteur',
+      role: 'customer',
+      savedAddresses: [],
+      wishlistIds: [],
+      createdAt: new Date().toISOString()
+    };
+  }
+
   getUser(): CustomerUser {
-    return this.getStorage<CustomerUser>(STORAGE_KEYS.USER, INITIAL_USER);
+    const active = this.getActiveSessionUser();
+    if (active) return active;
+    return this.getGuestUser();
   }
 
   saveUser(user: CustomerUser): void {
     this.setStorage(STORAGE_KEYS.USER, user);
+  }
+
+  private async hashPassword(password: string, salt: string): Promise<string> {
+    const data = new TextEncoder().encode(`${salt}:${password}`);
+    if (typeof crypto !== 'undefined' && crypto.subtle) {
+      const digest = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(digest))
+        .map(b => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+    // Fallback deterministic non-plaintext digest if subtle crypto unavailable
+    let h1 = 0xdeadbeef ^ salt.length;
+    let h2 = 0x41c6ce57 ^ password.length;
+    for (let i = 0; i < data.length; i++) {
+      h1 = Math.imul(h1 ^ data[i], 2654435761);
+      h2 = Math.imul(h2 ^ data[i], 1597334677);
+    }
+    return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
+  }
+
+  private generateSalt(): string {
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+      const arr = new Uint8Array(16);
+      crypto.getRandomValues(arr);
+      return Array.from(arr)
+        .map(b => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+    return Date.now().toString(16) + Math.random().toString(16).slice(2);
+  }
+
+  getLocalAccounts(): LocalAccountRecord[] {
+    return this.getStorage<LocalAccountRecord[]>(STORAGE_KEYS.LOCAL_ACCOUNTS, []);
+  }
+
+  getActiveSessionUser(): CustomerUser | null {
+    try {
+      const rawSession = localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION) || sessionStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION);
+      if (!rawSession) return null;
+      const parsed = JSON.parse(rawSession) as { accountId: string };
+      if (!parsed?.accountId) return null;
+
+      if (parsed.accountId === INITIAL_USER.id) {
+        return this.getStorage<CustomerUser>(STORAGE_KEYS.USER, INITIAL_USER);
+      }
+
+      const accounts = this.getLocalAccounts();
+      const found = accounts.find(a => a.id === parsed.accountId);
+      if (!found) return null;
+
+      return {
+        id: found.id,
+        email: found.email,
+        fullName: found.fullName,
+        role: 'customer',
+        savedAddresses: found.savedAddresses,
+        wishlistIds: found.wishlistIds,
+        createdAt: found.createdAt
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  async registerLocalAccount(params: {
+    fullName: string;
+    email: string;
+    password: string;
+    rememberMe?: boolean;
+  }): Promise<{ success: boolean; user?: CustomerUser; error?: string }> {
+    const cleanName = params.fullName.trim();
+    const cleanEmail = params.email.trim().toLowerCase();
+
+    if (cleanName.length < 2) {
+      return { success: false, error: 'Veuillez entrer votre nom complet (minimum 2 caractères).' };
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return { success: false, error: 'Veuillez entrer une adresse e-mail valide.' };
+    }
+    if (params.password.length < 6) {
+      return { success: false, error: 'Le mot de passe doit contenir au moins 6 caractères.' };
+    }
+
+    const accounts = this.getLocalAccounts();
+    if (accounts.some(a => a.email.toLowerCase() === cleanEmail) || cleanEmail === INITIAL_USER.email.toLowerCase()) {
+      return { success: false, error: 'Un compte local existe déjà avec cette adresse e-mail. Connectez-vous.' };
+    }
+
+    const salt = this.generateSalt();
+    const passwordHash = await this.hashPassword(params.password, salt);
+    const id = 'local-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6);
+    const createdAt = new Date().toISOString();
+
+    const record: LocalAccountRecord = {
+      id,
+      email: cleanEmail,
+      fullName: cleanName,
+      role: 'customer',
+      passwordHash,
+      salt,
+      savedAddresses: [],
+      wishlistIds: [],
+      createdAt
+    };
+
+    accounts.unshift(record);
+    this.setStorage(STORAGE_KEYS.LOCAL_ACCOUNTS, accounts);
+    this.persistActiveSession(id, params.rememberMe !== false);
+
+    const customerUser: CustomerUser = {
+      id: record.id,
+      email: record.email,
+      fullName: record.fullName,
+      role: 'customer',
+      savedAddresses: [],
+      wishlistIds: [],
+      createdAt: record.createdAt
+    };
+
+    this.logAction(cleanEmail, 'LOCAL_ACCOUNT_CREATED', `Local browser account created for ${cleanName}`);
+    return { success: true, user: customerUser };
+  }
+
+  async loginLocalAccount(params: {
+    email: string;
+    password: string;
+    rememberMe?: boolean;
+  }): Promise<{ success: boolean; user?: CustomerUser; error?: string }> {
+    const cleanEmail = params.email.trim().toLowerCase();
+    const accounts = this.getLocalAccounts();
+    const found = accounts.find(a => a.email.toLowerCase() === cleanEmail);
+
+    if (!found) {
+      return { success: false, error: 'Aucun compte local trouvé pour cette adresse e-mail.' };
+    }
+
+    const computedHash = await this.hashPassword(params.password, found.salt);
+    if (computedHash !== found.passwordHash) {
+      return { success: false, error: 'Mot de passe incorrect pour ce compte local.' };
+    }
+
+    this.persistActiveSession(found.id, params.rememberMe !== false);
+    const customerUser: CustomerUser = {
+      id: found.id,
+      email: found.email,
+      fullName: found.fullName,
+      role: 'customer',
+      savedAddresses: found.savedAddresses,
+      wishlistIds: found.wishlistIds,
+      createdAt: found.createdAt
+    };
+
+    this.logAction(cleanEmail, 'LOCAL_SESSION_LOGIN', `Signed into local session as ${found.fullName}`);
+    return { success: true, user: customerUser };
+  }
+
+  loginDemoAccount(rememberMe = true): CustomerUser {
+    this.persistActiveSession(INITIAL_USER.id, rememberMe);
+    return this.getStorage<CustomerUser>(STORAGE_KEYS.USER, INITIAL_USER);
+  }
+
+  logoutLocalAccount(): void {
+    try {
+      localStorage.removeItem(STORAGE_KEYS.ACTIVE_SESSION);
+      sessionStorage.removeItem(STORAGE_KEYS.ACTIVE_SESSION);
+    } catch {
+      // ignore
+    }
+  }
+
+  private persistActiveSession(accountId: string, rememberMe: boolean): void {
+    const payload = JSON.stringify({ accountId, startedAt: new Date().toISOString() });
+    try {
+      if (rememberMe) {
+        localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, payload);
+        sessionStorage.removeItem(STORAGE_KEYS.ACTIVE_SESSION);
+      } else {
+        sessionStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, payload);
+        localStorage.removeItem(STORAGE_KEYS.ACTIVE_SESSION);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  addAccountAddress(accountId: string, address: ShippingAddress): CustomerUser | null {
+    if (accountId === INITIAL_USER.id) {
+      const demoUser = this.getStorage<CustomerUser>(STORAGE_KEYS.USER, INITIAL_USER);
+      const updated = { ...demoUser, savedAddresses: [address, ...demoUser.savedAddresses] };
+      this.saveUser(updated);
+      return updated;
+    }
+
+    const accounts = this.getLocalAccounts();
+    const idx = accounts.findIndex(a => a.id === accountId);
+    if (idx === -1) return null;
+
+    accounts[idx] = {
+      ...accounts[idx],
+      savedAddresses: [address, ...accounts[idx].savedAddresses]
+    };
+    this.setStorage(STORAGE_KEYS.LOCAL_ACCOUNTS, accounts);
+    return {
+      id: accounts[idx].id,
+      email: accounts[idx].email,
+      fullName: accounts[idx].fullName,
+      role: 'customer',
+      savedAddresses: accounts[idx].savedAddresses,
+      wishlistIds: accounts[idx].wishlistIds,
+      createdAt: accounts[idx].createdAt
+    };
   }
 
   // --- ORDER CALCULATION (Authoritative Server-side Logic) ---
@@ -281,6 +509,7 @@ class StoreService {
   }
 
   createOrder(params: {
+    customerId?: string;
     items: CartItem[];
     shippingAddress: ShippingAddress;
     shippingMethodId: string;
@@ -349,6 +578,7 @@ class StoreService {
       orderNumber: orderNum,
       createdAt: nowIso,
       customer: {
+        id: params.customerId,
         name: params.shippingAddress.fullName,
         email: params.shippingAddress.email,
         phone: params.shippingAddress.phone

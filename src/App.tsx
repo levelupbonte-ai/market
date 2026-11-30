@@ -18,9 +18,10 @@ import { CatalogPage } from './components/catalog/CatalogPage';
 import { ProductDetailPage } from './components/product/ProductDetailPage';
 import { CheckoutPage } from './components/checkout/CheckoutPage';
 import { OrderConfirmationModal } from './components/checkout/OrderConfirmationModal';
+import { AuthPage } from './components/auth/AuthPage';
 
 const AppContent: React.FC = () => {
-  const { currentView } = useStore();
+  const { currentView, selectedProduct } = useStore();
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF9F6] text-[#171614] selection:bg-[#171614] selection:text-white">
@@ -39,9 +40,10 @@ const AppContent: React.FC = () => {
         )}
 
         {currentView === 'catalog' && <CatalogPage />}
-        {currentView === 'product-detail' && <ProductDetailPage />}
+        {currentView === 'product-detail' && <ProductDetailPage key={selectedProduct?.id || 'none'} />}
         {currentView === 'checkout' && <CheckoutPage />}
         {currentView === 'order-confirmation' && <OrderConfirmationModal />}
+        {currentView === 'login' && <AuthPage />}
       </main>
 
       {/* Persistent Footer except in full checkout */}

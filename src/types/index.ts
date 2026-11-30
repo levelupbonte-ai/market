@@ -18,14 +18,30 @@ export interface ProductReview {
   title: string;
   comment: string;
   verifiedPurchase: boolean;
+  helpfulCount?: number;
+  userHelpful?: boolean;
+  photos?: string[];
+  variantPurchased?: string;
 }
+
+export type ProductCategory =
+  | 'Furniture'
+  | 'Lighting'
+  | 'Ceramics'
+  | 'Leather Goods'
+  | 'Fragrance'
+  | 'Watches & Jewelry'
+  | 'Home & Kitchen'
+  | 'Electronics & Audio'
+  | 'Fashion & Footwear'
+  | 'Sports & Outdoors';
 
 export interface Product {
   id: string;
   slug: string;
   name: string;
   tagline: string;
-  category: 'Furniture' | 'Lighting' | 'Ceramics' | 'Leather Goods' | 'Fragrance';
+  category: ProductCategory;
   price: number;
   compareAtPrice?: number;
   currency: string;
@@ -142,6 +158,18 @@ export interface CustomerUser {
   email: string;
   fullName: string;
   role: 'customer' | 'admin' | 'owner';
+  savedAddresses: ShippingAddress[];
+  wishlistIds: string[];
+  createdAt: string;
+}
+
+export interface LocalAccountRecord {
+  id: string;
+  email: string;
+  fullName: string;
+  role: 'customer';
+  passwordHash: string;
+  salt: string;
   savedAddresses: ShippingAddress[];
   wishlistIds: string[];
   createdAt: string;

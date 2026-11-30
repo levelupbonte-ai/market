@@ -50,7 +50,7 @@ export const INITIAL_SETTINGS: StoreSettings = {
     enabled: false,
     text: '',
     linkText: '',
-    linkUrl: '#catalog'
+    linkUrl: '/catalog'
   },
   taxRate: 0.0825, // 8.25%
   freeShippingThreshold: 350,

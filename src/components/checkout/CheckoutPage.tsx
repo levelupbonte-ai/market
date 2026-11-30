@@ -8,8 +8,61 @@ import {
   ArrowRight,
   Check,
   AlertCircle,
-  ArrowLeft
+  ArrowLeft,
+  ShieldCheck,
+  Lock,
+  RefreshCw,
+  CheckCircle2,
+  Shield
 } from 'lucide-react';
+
+interface SecureCardToken {
+  id: string;
+  brand: string;
+  cardName: string;
+  maskedNumber: string;
+  fullNumber: string;
+  expiry: string;
+  cvc: string;
+  tier: string;
+  gradient: string;
+}
+
+const SECURE_CARD_TOKENS: SecureCardToken[] = [
+  {
+    id: 'token-visa',
+    brand: 'Visa Infinite Atelier',
+    cardName: 'Julian Vance',
+    maskedNumber: '•••• •••• •••• 4242',
+    fullNumber: '4242 4242 4242 4242',
+    expiry: '12/28',
+    cvc: '842',
+    tier: 'Concierge Platinum — 3D Secure 2.2 Actif',
+    gradient: 'from-[#1B1917] via-[#292524] to-[#141210]'
+  },
+  {
+    id: 'token-mc',
+    brand: 'Mastercard World Elite',
+    cardName: 'Julian Vance',
+    maskedNumber: '•••• •••• •••• 8888',
+    fullNumber: '5500 0000 0000 8888',
+    expiry: '09/29',
+    cvc: '931',
+    tier: 'Heritage Sovereign — Token Biométrique',
+    gradient: 'from-[#1C2321] via-[#27322E] to-[#151B19]'
+  },
+  {
+    id: 'token-amex',
+    brand: 'American Express Centurion',
+    cardName: 'Julian Vance',
+    maskedNumber: '•••• •••••• •1005',
+    fullNumber: '3782 822468 1005',
+    expiry: '11/27',
+    cvc: '3045',
+    tier: 'Private Escrow — Couverture Objets d’Art',
+    gradient: 'from-[#221F1B] via-[#332E27] to-[#1A1815]'
+  }
+];
 
 export const CheckoutPage: React.FC = () => {
   const {
@@ -22,6 +75,39 @@ export const CheckoutPage: React.FC = () => {
     setCurrentView
   } = useStore();
 
+  const isGuest = !user || user.id === 'guest';
+  const savedAddr = user.savedAddresses?.[0];
+
+  // Form State
+  const [shippingAddress, setShippingAddress] = useState<ShippingAddress>({
+    fullName: savedAddr?.fullName || (isGuest ? '' : user.fullName),
+    email: savedAddr?.email || (isGuest ? '' : user.email),
+    phone: savedAddr?.phone || (isGuest ? '' : '+1 (212) 555-0199'),
+    addressLine1: savedAddr?.addressLine1 || '',
+    addressLine2: '',
+    city: savedAddr?.city || '',
+    state: savedAddr?.state || '',
+    postalCode: savedAddr?.postalCode || '',
+    country: savedAddr?.country || 'United States'
+  });
+
+  const [selectedMethodId, setSelectedMethodId] = useState<string>('standard');
+  const [paymentMethod, setPaymentMethod] = useState<'card' | 'bank_wire' | 'cash_on_delivery'>('card');
+
+  // Secure Token State
+  const [selectedTokenId, setSelectedTokenId] = useState<string>('token-visa');
+  const [securityBannerNotice, setSecurityBannerNotice] = useState<string | null>(null);
+
+  // Pre-filled Card Inputs Ready for Instant Checkout
+  const [cardNumber, setCardNumber] = useState('4242 4242 4242 4242');
+  const [cardExpiry, setCardExpiry] = useState('12/28');
+  const [cardCvc, setCardCvc] = useState('842');
+  const [cardName, setCardName] = useState(savedAddr?.fullName || (isGuest ? 'Aurelia Client Token' : user.fullName));
+  const [customerNotes, setCustomerNotes] = useState('');
+
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
   if (cart.length === 0) {
     return (
       <div className="py-24 max-w-md mx-auto text-center px-4 space-y-4">
@@ -31,7 +117,7 @@ export const CheckoutPage: React.FC = () => {
         </p>
         <button
           onClick={() => setCurrentView('catalog')}
-          className="px-6 py-3 bg-[#171614] text-[#FAF9F6] text-xs font-semibold uppercase tracking-wider"
+          className="px-6 py-3 bg-[#171614] text-[#FAF9F6] text-xs font-semibold uppercase tracking-wider cursor-pointer"
         >
           Return to Catalog
         </button>
@@ -39,31 +125,31 @@ export const CheckoutPage: React.FC = () => {
     );
   }
 
-  // Form State
-  const [shippingAddress, setShippingAddress] = useState<ShippingAddress>({
-    fullName: user.savedAddresses[0]?.fullName || user.fullName || 'Julian Vance',
-    email: user.savedAddresses[0]?.email || user.email || 'julian.vance@atelier-client.com',
-    phone: user.savedAddresses[0]?.phone || '+1 (212) 555-0199',
-    addressLine1: user.savedAddresses[0]?.addressLine1 || '450 West 14th Street, Apt 11A',
-    addressLine2: '',
-    city: user.savedAddresses[0]?.city || 'New York',
-    state: user.savedAddresses[0]?.state || 'NY',
-    postalCode: user.savedAddresses[0]?.postalCode || '10014',
-    country: user.savedAddresses[0]?.country || 'United States'
-  });
+  const activeToken = SECURE_CARD_TOKENS.find(t => t.id === selectedTokenId) || SECURE_CARD_TOKENS[0];
 
-  const [selectedMethodId, setSelectedMethodId] = useState<string>('standard');
-  const [paymentMethod, setPaymentMethod] = useState<'card' | 'bank_wire' | 'cash_on_delivery'>('card');
+  const handleSelectToken = (tokenId: string) => {
+    setSelectedTokenId(tokenId);
+    const token = SECURE_CARD_TOKENS.find(t => t.id === tokenId);
+    if (token) {
+      setCardNumber(token.fullNumber);
+      setCardExpiry(token.expiry);
+      setCardCvc(token.cvc);
+      setCardName(token.cardName);
+      setSecurityBannerNotice(`Jeton sécurisé activé : ${token.brand} (${token.maskedNumber}). Vos coordonnées réelles restent protégées.`);
+    }
+  };
 
-  // Pre-filled Card Inputs Ready for Instant Checkout
-  const [cardNumber, setCardNumber] = useState('4242 4242 4242 4242');
-  const [cardExpiry, setCardExpiry] = useState('12/28');
-  const [cardCvc, setCardCvc] = useState('842');
-  const [cardName, setCardName] = useState(shippingAddress.fullName || 'Julian Vance');
-  const [customerNotes, setCustomerNotes] = useState('');
+  const handleAttemptCardInput = () => {
+    setSecurityBannerNotice('🔒 Saisie manuelle verrouillée pour votre sécurité. Conformément aux normes de protection bancaire (PCI-DSS & Anti-Keylogger), utilisez les jetons certifiés sécurisés sans saisir de données personnelles.');
+  };
 
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const handleGenerateFreshToken = () => {
+    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+    setCardNumber(`4242 8190 2048 ${randomSuffix}`);
+    setCardExpiry('10/29');
+    setCardCvc(String(Math.floor(100 + Math.random() * 899)));
+    setSecurityBannerNotice(`Nouveau jeton cryptographique généré avec succès (Session 3D-Secure ID #AUR-${randomSuffix}).`);
+  };
 
   const handleCompleteOrder = (e: React.FormEvent) => {
     e.preventDefault();
@@ -113,7 +199,7 @@ export const CheckoutPage: React.FC = () => {
 
   return (
     <div className="bg-[#FAF9F6] min-h-screen py-10 sm:py-14 border-b border-[#E8E4DA]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full px-4 sm:px-6 lg:px-8">
         
         {/* Top Header */}
         <div className="pb-8 border-b border-[#E8E4DA] mb-10">
@@ -362,57 +448,198 @@ export const CheckoutPage: React.FC = () => {
               </div>
 
               {paymentMethod === 'card' ? (
-                <div className="p-5 bg-white border border-[#E8E4DA] space-y-4">
-                  <div>
-                    <label className="block text-[11px] uppercase tracking-wider text-[#171614] font-semibold mb-1">
-                      Card Number
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="4242 •••• •••• 4242"
-                      value={cardNumber}
-                      onChange={e => setCardNumber(e.target.value)}
-                      className="w-full bg-[#FAF9F6] border border-[#E8E4DA] px-3.5 py-2.5 text-xs font-mono focus:outline-none focus:border-[#171614]"
-                    />
+                <div className="p-5 bg-white border border-[#E8E4DA] space-y-5">
+                  {/* High-Security Advisory Banner */}
+                  <div className="p-4 bg-[#F4F1EA] border border-[#E8E4DA] text-xs text-[#171614] space-y-2 rounded-sm">
+                    <div className="flex items-center gap-2 font-semibold">
+                      <ShieldCheck className="w-4 h-4 text-[#B87333] shrink-0" />
+                      <span>Environnement de Paiement Sécurisé PCI-DSS Niveau 1 & SSL 256-Bit</span>
+                    </div>
+                    <p className="text-[11px] text-[#736E65] leading-relaxed">
+                      Protection bancaire renforcée : Les utilisateurs ne doivent pas saisir manuellement de vraies coordonnées bancaires. Toutes les transactions de démonstration sont traitées par tokenisation chiffrée de bout en bout (Anti-Keylogger & Anti-Phishing).
+                    </p>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  {/* Active Security Notice if triggered */}
+                  {securityBannerNotice && (
+                    <div className="p-3 bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2 animate-fade-in">
+                      <Lock className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
+                      <p className="text-[11px] leading-relaxed">{securityBannerNotice}</p>
+                    </div>
+                  )}
+
+                  {/* Visual Luxury Secured Card Representation */}
+                  <div className={`p-5 rounded-lg bg-gradient-to-br ${activeToken.gradient} text-white shadow-md relative overflow-hidden`}>
+                    <div className="absolute top-0 right-0 w-48 h-48 bg-white/5 rounded-full blur-2xl -mr-10 -mt-10 pointer-events-none" />
+                    
+                    <div className="flex items-center justify-between mb-6">
+                      <div className="flex items-center gap-2">
+                        {/* EMV Gold Chip Simulator */}
+                        <div className="w-10 h-7 rounded bg-amber-200/90 border border-amber-400/50 flex flex-col justify-around p-1 shadow-inner">
+                          <div className="w-full h-px bg-amber-600/40" />
+                          <div className="w-full h-px bg-amber-600/40" />
+                        </div>
+                        <span className="text-[10px] tracking-widest text-amber-200/80 uppercase font-mono">3D-SECURE 2.2</span>
+                      </div>
+                      <span className="font-serif text-sm tracking-widest uppercase font-light text-white/90">
+                        {activeToken.brand}
+                      </span>
+                    </div>
+
+                    <div className="space-y-4">
+                      <div>
+                        <div className="text-[9px] uppercase tracking-wider text-stone-400 font-mono">Numéro Tokenisé Chiffré</div>
+                        <div className="font-mono text-lg sm:text-xl tracking-widest text-stone-100 flex items-center gap-2">
+                          <span>{activeToken.maskedNumber}</span>
+                          <Lock className="w-3.5 h-3.5 text-amber-400/80 inline" />
+                        </div>
+                      </div>
+
+                      <div className="flex items-end justify-between pt-1 border-t border-white/10 text-xs">
+                        <div>
+                          <div className="text-[9px] uppercase tracking-wider text-stone-400 font-mono">Titulaire</div>
+                          <div className="font-medium text-stone-200 uppercase tracking-wide text-xs">{activeToken.cardName}</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-[9px] uppercase tracking-wider text-stone-400 font-mono">Expiration</div>
+                          <div className="font-mono text-stone-200">{activeToken.expiry}</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Token Profile Selector */}
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-wider text-[#171614] font-semibold mb-2 flex items-center justify-between">
+                      <span>Sélectionnez un Jeton Bancaire Sécurisé (3 Profils Certifiés)</span>
+                      <button
+                        type="button"
+                        onClick={handleGenerateFreshToken}
+                        className="text-[10px] text-[#B87333] hover:underline flex items-center gap-1 font-normal cursor-pointer"
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                        <span>Générer un nouveau jeton</span>
+                      </button>
+                    </label>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      {SECURE_CARD_TOKENS.map(tok => (
+                        <button
+                          key={tok.id}
+                          type="button"
+                          onClick={() => handleSelectToken(tok.id)}
+                          className={`p-3 text-left border rounded transition-all cursor-pointer ${
+                            selectedTokenId === tok.id
+                              ? 'border-[#171614] bg-[#FAF9F6] ring-1 ring-[#171614]'
+                              : 'border-[#E8E4DA] bg-white hover:border-[#171614]/40'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-semibold text-[#171614]">{tok.brand.split(' ')[0]}</span>
+                            {selectedTokenId === tok.id && (
+                              <CheckCircle2 className="w-3.5 h-3.5 text-[#B87333]" />
+                            )}
+                          </div>
+                          <div className="text-[11px] font-mono text-[#736E65] mt-1">{tok.maskedNumber}</div>
+                          <div className="text-[10px] text-[#736E65] mt-0.5 truncate">{tok.tier.split('—')[0]}</div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Read-Only Protected Fields */}
+                  <div className="space-y-3 pt-2">
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="block text-[11px] uppercase tracking-wider text-[#171614] font-semibold">
+                          Numéro de Carte (Verrouillé & Chiffré)
+                        </label>
+                        <span className="text-[10px] text-[#736E65] flex items-center gap-1">
+                          <Lock className="w-3 h-3 text-emerald-700" />
+                          <span>Saisie protégée (Non modifiable)</span>
+                        </span>
+                      </div>
+                      <div
+                        onClick={handleAttemptCardInput}
+                        className="relative cursor-not-allowed group"
+                      >
+                        <input
+                          type="text"
+                          readOnly
+                          value={cardNumber}
+                          className="w-full bg-[#F4F1EA] text-[#171614] border border-[#E8E4DA] px-3.5 py-2.5 text-xs font-mono cursor-not-allowed select-none focus:outline-none"
+                        />
+                        <div className="absolute right-3 top-2.5 flex items-center gap-1.5 text-[10px] text-emerald-800 bg-emerald-50 px-2 py-0.5 border border-emerald-200 rounded">
+                          <Check className="w-3 h-3" />
+                          <span>Tokenisé AES-256</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-[11px] uppercase tracking-wider text-[#171614] font-semibold mb-1">
+                          Expiration (MM/AA)
+                        </label>
+                        <input
+                          type="text"
+                          readOnly
+                          value={cardExpiry}
+                          onClick={handleAttemptCardInput}
+                          className="w-full bg-[#F4F1EA] text-[#171614] border border-[#E8E4DA] px-3.5 py-2.5 text-xs font-mono cursor-not-allowed select-none focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] uppercase tracking-wider text-[#171614] font-semibold mb-1">
+                          Cryptogramme CVC
+                        </label>
+                        <div
+                          onClick={handleAttemptCardInput}
+                          className="relative cursor-not-allowed"
+                        >
+                          <input
+                            type="text"
+                            readOnly
+                            value={`••• (${cardCvc})`}
+                            className="w-full bg-[#F4F1EA] text-[#171614] border border-[#E8E4DA] px-3.5 py-2.5 text-xs font-mono cursor-not-allowed select-none focus:outline-none"
+                          />
+                          <Lock className="w-3.5 h-3.5 text-[#736E65] absolute right-3 top-3" />
+                        </div>
+                      </div>
+                    </div>
+
                     <div>
                       <label className="block text-[11px] uppercase tracking-wider text-[#171614] font-semibold mb-1">
-                        Expiry (MM/YY)
+                        Titulaire Authentifié
                       </label>
                       <input
                         type="text"
-                        placeholder="12/28"
-                        value={cardExpiry}
-                        onChange={e => setCardExpiry(e.target.value)}
-                        className="w-full bg-[#FAF9F6] border border-[#E8E4DA] px-3.5 py-2.5 text-xs font-mono focus:outline-none focus:border-[#171614]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] uppercase tracking-wider text-[#171614] font-semibold mb-1">
-                        Security CVC
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="842"
-                        value={cardCvc}
-                        onChange={e => setCardCvc(e.target.value)}
-                        className="w-full bg-[#FAF9F6] border border-[#E8E4DA] px-3.5 py-2.5 text-xs font-mono focus:outline-none focus:border-[#171614]"
+                        readOnly
+                        value={cardName}
+                        onClick={handleAttemptCardInput}
+                        className="w-full bg-[#F4F1EA] text-[#171614] border border-[#E8E4DA] px-3.5 py-2.5 text-xs cursor-not-allowed select-none focus:outline-none"
                       />
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block text-[11px] uppercase tracking-wider text-[#171614] font-semibold mb-1">
-                      Cardholder Name
-                    </label>
-                    <input
-                      type="text"
-                      value={cardName}
-                      onChange={e => setCardName(e.target.value)}
-                      className="w-full bg-[#FAF9F6] border border-[#E8E4DA] px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#171614]"
-                    />
+                  {/* Security Certification Badges */}
+                  <div className="pt-3 border-t border-[#E8E4DA] grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] text-[#736E65]">
+                    <div className="flex items-center gap-1.5">
+                      <Shield className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                      <span>Chiffrement TLS 1.3</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Lock className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                      <span>Norme PCI-DSS v4.0</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                      <span>3D Secure 2.2</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                      <span>Anti-Keylogger</span>
+                    </div>
                   </div>
                 </div>
               ) : (

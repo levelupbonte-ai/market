@@ -4,18 +4,24 @@ import { ProductCard } from '../storefront/ProductCard';
 import { Search, SlidersHorizontal, ArrowUpDown, X, RotateCcw } from 'lucide-react';
 
 export const CatalogPage: React.FC = () => {
-  const { products, setCurrentView } = useStore();
+  const { products, selectedCatalogCategory, openCatalog } = useStore();
 
-  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [selectedCategory, setSelectedCategory] = useState<string>(selectedCatalogCategory || 'All');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc' | 'newest' | 'rating'>('featured');
-  const [maxPrice, setMaxPrice] = useState<number>(5000);
+  const [maxPrice, setMaxPrice] = useState<number>(20000);
   const [onlyInStock, setOnlyInStock] = useState<boolean>(false);
   const [mobileFilterOpen, setMobileFilterOpen] = useState<boolean>(false);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const PAGE_SIZE = 24;
 
-  // Listen to custom category navigation events
+  // Sync with context category (e.g. from URL /catalog/furniture or sidebar)
+  useEffect(() => {
+    setSelectedCategory(selectedCatalogCategory || 'All');
+    setCurrentPage(1);
+  }, [selectedCatalogCategory]);
+
+  // Listen to custom category and sort navigation events
   useEffect(() => {
     const handleCategoryEvent = (e: any) => {
       if (e.detail) {
@@ -23,11 +29,33 @@ export const CatalogPage: React.FC = () => {
         setCurrentPage(1);
       }
     };
+    const handleSortEvent = (e: any) => {
+      if (e.detail) {
+        setSortBy(e.detail);
+        setCurrentPage(1);
+      }
+    };
     window.addEventListener('filter-category', handleCategoryEvent);
-    return () => window.removeEventListener('filter-category', handleCategoryEvent);
+    window.addEventListener('sort-catalog', handleSortEvent);
+    return () => {
+      window.removeEventListener('filter-category', handleCategoryEvent);
+      window.removeEventListener('sort-catalog', handleSortEvent);
+    };
   }, []);
 
-  const categories = ['All', 'Furniture', 'Lighting', 'Ceramics', 'Leather Goods', 'Fragrance'];
+  const categories = [
+    'All',
+    'Furniture',
+    'Lighting',
+    'Ceramics',
+    'Leather Goods',
+    'Fragrance',
+    'Watches & Jewelry',
+    'Home & Kitchen',
+    'Electronics & Audio',
+    'Fashion & Footwear',
+    'Sports & Outdoors'
+  ];
 
   // Reset page when search or category changes
   useEffect(() => {
@@ -81,9 +109,9 @@ export const CatalogPage: React.FC = () => {
   });
 
   const resetFilters = () => {
-    setSelectedCategory('All');
+    openCatalog('All');
     setSearchQuery('');
-    setMaxPrice(5000);
+    setMaxPrice(20000);
     setOnlyInStock(false);
     setSortBy('featured');
     setCurrentPage(1);
@@ -99,7 +127,7 @@ export const CatalogPage: React.FC = () => {
       
       {/* Top Editorial Catalog Banner */}
       <div className="border-b border-[#E8E4DA] bg-[#F4F1EA] py-12 sm:py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl space-y-2">
             <span className="text-xs uppercase tracking-widest text-[#736E65] font-sans font-medium block">
               Permanent Studio Catalog
@@ -115,7 +143,7 @@ export const CatalogPage: React.FC = () => {
       </div>
 
       {/* Main Filter & Grid Container */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+      <div className="w-full px-4 sm:px-6 lg:px-8 pt-8">
         
         {/* Filter Bar Controls */}
         <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-[#E8E4DA] gap-4">
@@ -125,7 +153,7 @@ export const CatalogPage: React.FC = () => {
             {categories.map(cat => (
               <button
                 key={cat}
-                onClick={() => setSelectedCategory(cat)}
+                onClick={() => openCatalog(cat)}
                 className={`px-3.5 py-1.5 text-xs font-medium tracking-wider uppercase whitespace-nowrap transition-colors cursor-pointer ${
                   selectedCategory === cat
                     ? 'bg-[#171614] text-[#FAF9F6]'
@@ -199,14 +227,14 @@ export const CatalogPage: React.FC = () => {
               <span>Max Price:</span>
               <input
                 type="range"
-                min="100"
-                max="5000"
-                step="50"
+                min="50"
+                max="20000"
+                step="100"
                 value={maxPrice}
                 onChange={e => setMaxPrice(Number(e.target.value))}
                 className="w-32 accent-[#171614] cursor-pointer"
               />
-              <span className="font-semibold text-[#171614] tabular-nums">${maxPrice}</span>
+              <span className="font-semibold text-[#171614] tabular-nums">${maxPrice.toLocaleString()}</span>
             </div>
 
             {/* In stock checkbox */}
@@ -226,7 +254,7 @@ export const CatalogPage: React.FC = () => {
               Showing <strong className="text-[#171614]">{startItem}–{endItem}</strong> of {sortedProducts.length} works
             </span>
 
-            {(selectedCategory !== 'All' || searchQuery || maxPrice < 5000 || onlyInStock) && (
+            {(selectedCategory !== 'All' || searchQuery || maxPrice < 20000 || onlyInStock) && (
               <button
                 onClick={resetFilters}
                 className="text-xs text-[#171614] underline hover:text-[#B87333] flex items-center gap-1 cursor-pointer"
@@ -259,7 +287,7 @@ export const CatalogPage: React.FC = () => {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 pt-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6 lg:gap-8 pt-8">
               {paginatedProducts.map(product => (
                 <ProductCard key={product.id} product={product} />
               ))}

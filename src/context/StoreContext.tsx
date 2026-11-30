@@ -18,7 +18,14 @@ export interface ToastMessage {
   message?: string;
 }
 
-export type AppView = 'home' | 'catalog' | 'product-detail' | 'checkout' | 'account' | 'admin' | 'order-confirmation';
+export type AppView = 'home' | 'catalog' | 'product-detail' | 'checkout' | 'account' | 'admin' | 'order-confirmation' | 'login';
+
+export interface LocalAccountSummary {
+  id: string;
+  fullName: string;
+  email: string;
+  createdAt: string;
+}
 
 interface StoreContextType {
   products: Product[];
@@ -26,11 +33,15 @@ interface StoreContextType {
   discounts: DiscountCode[];
   settings: StoreSettings;
   user: CustomerUser;
+  isAuthenticated: boolean;
+  authMode: 'login' | 'register';
+  localAccounts: LocalAccountSummary[];
   cart: CartItem[];
   wishlist: string[];
   appliedDiscount: DiscountCode | null;
   selectedShippingMethod: ShippingMethod;
   currentView: AppView;
+  selectedCatalogCategory: string;
   selectedProduct: Product | null;
   lastConfirmedOrder: Order | null;
   isCartOpen: boolean;
@@ -43,7 +54,15 @@ interface StoreContextType {
 
   // Actions
   setCurrentView: (view: AppView) => void;
+  openCatalog: (category?: string) => void;
   openProductDetail: (product: Product) => void;
+  openAuthPage: (mode?: 'login' | 'register') => void;
+  registerLocalAccount: (params: { fullName: string; email: string; password: string; rememberMe?: boolean }) => Promise<{ success: boolean; error?: string }>;
+  loginLocalAccount: (params: { email: string; password: string; rememberMe?: boolean }) => Promise<{ success: boolean; error?: string }>;
+  loginDemoAccount: () => void;
+  logoutAccount: () => void;
+  addSavedAddress: (address: any) => void;
+  copyProductLink: (product: Product) => void;
   setIsCartOpen: (open: boolean) => void;
   setIsSearchOpen: (open: boolean) => void;
   setIsAccountModalOpen: (open: boolean) => void;
@@ -105,6 +124,16 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const [discounts, setDiscounts] = useState<DiscountCode[]>([]);
   const [settings, setSettings] = useState<StoreSettings>(() => storeService.getSettings());
   const [user, setUser] = useState<CustomerUser>(() => storeService.getUser());
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => Boolean(storeService.getActiveSessionUser()));
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [localAccounts, setLocalAccounts] = useState<LocalAccountSummary[]>(() =>
+    storeService.getLocalAccounts().map(a => ({
+      id: a.id,
+      fullName: a.fullName,
+      email: a.email,
+      createdAt: a.createdAt
+    }))
+  );
   const [cart, setCart] = useState<CartItem[]>(() => {
     try {
       const saved = localStorage.getItem('aurelia_cart_items');
@@ -125,6 +154,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const [appliedDiscount, setAppliedDiscount] = useState<DiscountCode | null>(null);
   const [selectedShippingMethod, setSelectedShippingMethod] = useState<ShippingMethod>(AVAILABLE_SHIPPING_METHODS[0]);
   const [currentView, setCurrentView] = useState<AppView>('home');
+  const [selectedCatalogCategory, setSelectedCatalogCategory] = useState<string>('All');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [lastConfirmedOrder, setLastConfirmedOrder] = useState<Order | null>(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -135,14 +165,115 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const [adminRole, setAdminRole] = useState<'owner' | 'admin' | 'inventory' | 'support'>('owner');
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
+  const categorySlugToName: Record<string, string> = {
+    'furniture': 'Furniture',
+    'lighting': 'Lighting',
+    'ceramics': 'Ceramics',
+    'leather-goods': 'Leather Goods',
+    'fragrance': 'Fragrance',
+    'watches-jewelry': 'Watches & Jewelry',
+    'home-kitchen': 'Home & Kitchen',
+    'electronics-audio': 'Electronics & Audio',
+    'fashion-footwear': 'Fashion & Footwear',
+    'sports-outdoors': 'Sports & Outdoors'
+  };
+
+  const categoryNameToSlug: Record<string, string> = {
+    'Furniture': 'furniture',
+    'Lighting': 'lighting',
+    'Ceramics': 'ceramics',
+    'Leather Goods': 'leather-goods',
+    'Fragrance': 'fragrance',
+    'Watches & Jewelry': 'watches-jewelry',
+    'Home & Kitchen': 'home-kitchen',
+    'Electronics & Audio': 'electronics-audio',
+    'Fashion & Footwear': 'fashion-footwear',
+    'Sports & Outdoors': 'sports-outdoors'
+  };
+
+  const navigateCleanPath = (path: string, replace = false) => {
+    const cleanPath = path.startsWith('/') ? path : `/${path}`;
+    if (window.location.pathname !== cleanPath || window.location.hash) {
+      if (replace) {
+        window.history.replaceState({}, '', cleanPath);
+      } else {
+        window.history.pushState({}, '', cleanPath);
+      }
+    }
+  };
+
+  const syncRouteFromLocation = (currentProducts: Product[]) => {
+    // Convert legacy hash URLs cleanly without '#'
+    if (window.location.hash && window.location.hash.startsWith('#/')) {
+      const migratedPath = window.location.hash.slice(1).split('?')[0] || '/';
+      window.history.replaceState({}, '', migratedPath);
+    } else if (window.location.hash) {
+      window.history.replaceState({}, '', window.location.pathname || '/');
+    }
+
+    const pathname = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+
+    if (pathname.startsWith('/product/')) {
+      const slugOrId = decodeURIComponent(pathname.replace('/product/', '').trim());
+      const found = currentProducts.find(p => p.slug === slugOrId || p.id === slugOrId);
+      if (found) {
+        setSelectedProduct(found);
+        setCurrentView('product-detail');
+        return;
+      }
+    } else if (pathname === '/catalog') {
+      setSelectedCatalogCategory('All');
+      setCurrentView('catalog');
+      return;
+    } else if (pathname.startsWith('/catalog/')) {
+      const catSlug = decodeURIComponent(pathname.replace('/catalog/', '').trim()).toLowerCase();
+      const matchedCat = categorySlugToName[catSlug] || 'All';
+      setSelectedCatalogCategory(matchedCat);
+      setCurrentView('catalog');
+      return;
+    } else if (pathname === '/checkout') {
+      setCurrentView('checkout');
+      return;
+    } else if (pathname === '/order-confirmation') {
+      setCurrentView('order-confirmation');
+      return;
+    } else if (pathname === '/login') {
+      setAuthMode('login');
+      setCurrentView('login');
+      return;
+    } else if (pathname === '/register') {
+      setAuthMode('register');
+      setCurrentView('login');
+      return;
+    }
+
+    setCurrentView('home');
+  };
+
   // Initial load
   useEffect(() => {
-    refreshProducts();
+    const loadedProds = storeService.getProducts();
+    setProducts(loadedProds);
     refreshOrders();
     setDiscounts(storeService.getDiscounts());
     setSettings(storeService.getSettings());
     setUser(storeService.getUser());
+
+    syncRouteFromLocation(loadedProds);
   }, []);
+
+  // Listen to browser back/forward navigation
+  useEffect(() => {
+    const handleLocationChange = () => {
+      const allProds = products.length > 0 ? products : storeService.getProducts();
+      syncRouteFromLocation(allProds);
+    };
+
+    window.addEventListener('popstate', handleLocationChange);
+    return () => {
+      window.removeEventListener('popstate', handleLocationChange);
+    };
+  }, [products]);
 
   // Save cart to localStorage
   useEffect(() => {
@@ -178,10 +309,141 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     setSettings(storeService.getSettings());
   };
 
+  const handleSetCurrentView = (view: AppView) => {
+    setCurrentView(view);
+    if (view === 'home') {
+      navigateCleanPath('/');
+    } else if (view === 'catalog') {
+      const slug = selectedCatalogCategory !== 'All' ? categoryNameToSlug[selectedCatalogCategory] : '';
+      navigateCleanPath(slug ? `/catalog/${slug}` : '/catalog');
+    } else if (view === 'checkout') {
+      navigateCleanPath('/checkout');
+    } else if (view === 'order-confirmation') {
+      navigateCleanPath('/order-confirmation');
+    } else if (view === 'login') {
+      navigateCleanPath(authMode === 'register' ? '/register' : '/login');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openAuthPage = (mode: 'login' | 'register' = 'login') => {
+    setAuthMode(mode);
+    setCurrentView('login');
+    navigateCleanPath(mode === 'register' ? '/register' : '/login');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const syncLocalAccountsList = () => {
+    setLocalAccounts(
+      storeService.getLocalAccounts().map(a => ({
+        id: a.id,
+        fullName: a.fullName,
+        email: a.email,
+        createdAt: a.createdAt
+      }))
+    );
+  };
+
+  const registerLocalAccount = async (params: {
+    fullName: string;
+    email: string;
+    password: string;
+    rememberMe?: boolean;
+  }) => {
+    const res = await storeService.registerLocalAccount(params);
+    if (res.success && res.user) {
+      setUser(res.user);
+      setIsAuthenticated(true);
+      syncLocalAccountsList();
+      showToast(
+        'Compte local créé',
+        `Bienvenue ${res.user.fullName} ! Votre session est enregistrée localement sur cet appareil.`,
+        'success'
+      );
+      handleSetCurrentView('home');
+      return { success: true };
+    }
+    return { success: false, error: res.error };
+  };
+
+  const loginLocalAccount = async (params: {
+    email: string;
+    password: string;
+    rememberMe?: boolean;
+  }) => {
+    const res = await storeService.loginLocalAccount(params);
+    if (res.success && res.user) {
+      setUser(res.user);
+      setIsAuthenticated(true);
+      showToast(
+        'Session active',
+        `Ravi de vous revoir, ${res.user.fullName}.`,
+        'success'
+      );
+      handleSetCurrentView('home');
+      return { success: true };
+    }
+    return { success: false, error: res.error };
+  };
+
+  const loginDemoAccount = () => {
+    const demoUser = storeService.loginDemoAccount(true);
+    setUser(demoUser);
+    setIsAuthenticated(true);
+    showToast('Session démo activée', `Connecté en tant que ${demoUser.fullName}.`, 'info');
+    handleSetCurrentView('home');
+  };
+
+  const logoutAccount = () => {
+    storeService.logoutLocalAccount();
+    setIsAuthenticated(false);
+    setUser({
+      id: 'guest',
+      email: 'visiteur@session-locale.local',
+      fullName: 'Visiteur',
+      role: 'customer',
+      savedAddresses: [],
+      wishlistIds: [],
+      createdAt: new Date().toISOString()
+    });
+    setIsAccountModalOpen(false);
+    showToast('Déconnecté', 'Votre session locale a été fermée.', 'info');
+  };
+
+  const addSavedAddress = (address: any) => {
+    const updated = storeService.addAccountAddress(user.id, address);
+    if (updated) {
+      setUser(updated);
+      showToast('Adresse ajoutée', 'Enregistrée dans votre session locale.', 'success');
+    }
+  };
+
+  const openCatalog = (category = 'All') => {
+    setSelectedCatalogCategory(category);
+    setCurrentView('catalog');
+    const slug = category !== 'All' ? categoryNameToSlug[category] : '';
+    navigateCleanPath(slug ? `/catalog/${slug}` : '/catalog');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const openProductDetail = (product: Product) => {
     setSelectedProduct(product);
     setCurrentView('product-detail');
+    navigateCleanPath(`/product/${encodeURIComponent(product.slug || product.id)}`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const copyProductLink = (product: Product) => {
+    const url = `${window.location.origin}/product/${encodeURIComponent(product.slug || product.id)}`;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(() => {
+        showToast('Lien du produit copié', `Le lien direct vers ${product.name} est copié.`, 'success');
+      }).catch(() => {
+        showToast('Lien du produit', url, 'info');
+      });
+    } else {
+      showToast('Lien du produit', url, 'info');
+    }
   };
 
   const openPolicyModal = (policy: 'shipping' | 'returns' | 'privacy' | 'terms') => {
@@ -319,6 +581,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     customerNotes?: string;
   }) => {
     const result = storeService.createOrder({
+      customerId: user.id,
       items: cart,
       shippingAddress: params.shippingAddress,
       shippingMethodId: params.shippingMethodId,
@@ -332,7 +595,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       clearCart();
       refreshProducts();
       refreshOrders();
-      setCurrentView('order-confirmation');
+      handleSetCurrentView('order-confirmation');
       showToast('Order Confirmed', `Order ${result.order.orderNumber} placed successfully.`, 'success');
       return { success: true, order: result.order };
     } else {
@@ -345,6 +608,9 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const updateProduct = (product: Product) => {
     storeService.saveProduct(product);
     refreshProducts();
+    if (selectedProduct && selectedProduct.id === product.id) {
+      setSelectedProduct(product);
+    }
     showToast('Product Saved', `${product.name} updated in the catalog.`, 'success');
   };
 
@@ -387,11 +653,15 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         discounts,
         settings,
         user,
+        isAuthenticated,
+        authMode,
+        localAccounts,
         cart,
         wishlist,
         appliedDiscount,
         selectedShippingMethod,
         currentView,
+        selectedCatalogCategory,
         selectedProduct,
         lastConfirmedOrder,
         isCartOpen,
@@ -401,8 +671,16 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         activePolicy,
         adminRole,
         toasts,
-        setCurrentView,
+        setCurrentView: handleSetCurrentView,
+        openCatalog,
         openProductDetail,
+        openAuthPage,
+        registerLocalAccount,
+        loginLocalAccount,
+        loginDemoAccount,
+        logoutAccount,
+        addSavedAddress,
+        copyProductLink,
         setIsCartOpen,
         setIsSearchOpen,
         setIsAccountModalOpen,

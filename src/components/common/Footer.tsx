@@ -3,7 +3,7 @@ import { useStore } from '../../context/StoreContext';
 import { ArrowRight, Check } from 'lucide-react';
 
 export const Footer: React.FC = () => {
-  const { settings, openPolicyModal, setCurrentView } = useStore();
+  const { settings, openPolicyModal, openCatalog } = useStore();
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
 
@@ -15,7 +15,7 @@ export const Footer: React.FC = () => {
 
   return (
     <footer className="bg-[#171614] text-[#FAF9F6] border-t border-[#2A2824] pt-14 pb-12">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full px-4 sm:px-6 lg:px-8">
         {/* Main Footer Links & Newsletter */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 pb-14 border-b border-white/10">
           
@@ -41,58 +41,66 @@ export const Footer: React.FC = () => {
             <ul className="text-xs space-y-2 text-[#FAF9F6]/70">
               <li>
                 <button
-                  onClick={() => { setCurrentView('catalog'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                  className="hover:text-white transition-colors"
+                  onClick={() => openCatalog('All')}
+                  className="hover:text-white transition-colors cursor-pointer"
                 >
                   Full Catalog
                 </button>
               </li>
               <li>
                 <button
-                  onClick={() => {
-                    setCurrentView('catalog');
-                    window.dispatchEvent(new CustomEvent('filter-category', { detail: 'Furniture' }));
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="hover:text-white transition-colors"
+                  onClick={() => openCatalog('Furniture')}
+                  className="hover:text-white transition-colors cursor-pointer"
                 >
                   Sculptural Furniture
                 </button>
               </li>
               <li>
                 <button
-                  onClick={() => {
-                    setCurrentView('catalog');
-                    window.dispatchEvent(new CustomEvent('filter-category', { detail: 'Lighting' }));
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="hover:text-white transition-colors"
+                  onClick={() => openCatalog('Lighting')}
+                  className="hover:text-white transition-colors cursor-pointer"
                 >
                   Ambient Lighting
                 </button>
               </li>
               <li>
                 <button
-                  onClick={() => {
-                    setCurrentView('catalog');
-                    window.dispatchEvent(new CustomEvent('filter-category', { detail: 'Ceramics' }));
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="hover:text-white transition-colors"
+                  onClick={() => openCatalog('Ceramics')}
+                  className="hover:text-white transition-colors cursor-pointer"
                 >
                   Artisanal Ceramics
                 </button>
               </li>
               <li>
                 <button
-                  onClick={() => {
-                    setCurrentView('catalog');
-                    window.dispatchEvent(new CustomEvent('filter-category', { detail: 'Leather Goods' }));
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="hover:text-white transition-colors"
+                  onClick={() => openCatalog('Leather Goods')}
+                  className="hover:text-white transition-colors cursor-pointer"
                 >
                   Fine Leather
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => openCatalog('Watches & Jewelry')}
+                  className="hover:text-white transition-colors cursor-pointer"
+                >
+                  Watches & Jewelry
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => openCatalog('Electronics & Audio')}
+                  className="hover:text-white transition-colors cursor-pointer"
+                >
+                  Electronics & Audio
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => openCatalog('Home & Kitchen')}
+                  className="hover:text-white transition-colors cursor-pointer"
+                >
+                  Home & Kitchen
                 </button>
               </li>
             </ul>

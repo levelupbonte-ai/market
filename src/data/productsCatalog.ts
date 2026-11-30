@@ -1,12 +1,14 @@
-import { Product } from '../types';
+import { Product, ProductCategory } from '../types';
 import { PRODUCT_IMAGE_MAP } from './productImages';
+import { generateProductReviews } from './productReviewsGenerator';
+import { EXPANDED_CATALOG_PRODUCTS } from './expandedCatalogProducts';
 
 interface ProductBlueprint {
   id: string;
   slug: string;
   name: string;
   tagline: string;
-  category: 'Furniture' | 'Lighting' | 'Ceramics' | 'Leather Goods' | 'Fragrance';
+  category: ProductCategory;
   price: number;
   compareAtPrice?: number;
   sku: string;
@@ -2190,7 +2192,7 @@ const BLUEPRINTS: ProductBlueprint[] = [
   }
 ];
 
-export const FULL_CATALOG_PRODUCTS: Product[] = BLUEPRINTS.map(bp => {
+const CURATED_ATELIER_PRODUCTS: Product[] = BLUEPRINTS.map(bp => {
   const productImages = PRODUCT_IMAGE_MAP[bp.id] || [bp.image];
   return {
     id: bp.id,
@@ -2225,21 +2227,28 @@ export const FULL_CATALOG_PRODUCTS: Product[] = BLUEPRINTS.map(bp => {
       care: 'Wipe with soft clean cloth. Preserve away from direct moisture.',
       weight: 'Crafted to specification'
     },
-    reviews: [
-      {
-        id: `rev-${bp.id}-1`,
-        userName: 'A. Montgomery',
-        userLocation: 'Geneva',
-        rating: 5,
-        date: '2026-08-15',
-        title: 'Masterful craftsmanship',
-        comment: 'The tactile presence and material density exceed expectations. An enduring piece.',
-        verifiedPurchase: true
-      }
-    ],
+    reviews: generateProductReviews(bp.id, bp.name, bp.category),
     seoTitle: `${bp.name} | AURELIA Atelier`,
     seoDescription: bp.shortDescription,
     createdAt: '2026-02-01T10:00:00Z',
     updatedAt: '2026-09-15T12:00:00Z'
   };
 });
+
+// Interleave curated studio pieces and real multi-department marketplace products
+// so the storefront immediately showcases diverse, photo-accurate categories.
+function buildInterleavedCatalog(curated: Product[], expanded: Product[]): Product[] {
+  const result: Product[] = [];
+  const maxLen = Math.max(curated.length, expanded.length);
+  for (let i = 0; i < maxLen; i++) {
+    if (i < expanded.length) result.push(expanded[i]);
+    if (i < curated.length) result.push(curated[i]);
+  }
+  return result;
+}
+
+export const FULL_CATALOG_PRODUCTS: Product[] = buildInterleavedCatalog(
+  CURATED_ATELIER_PRODUCTS,
+  EXPANDED_CATALOG_PRODUCTS
+);
+

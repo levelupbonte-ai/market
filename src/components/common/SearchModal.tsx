@@ -68,7 +68,7 @@ export const SearchModal: React.FC = () => {
                 Suggested Curations
               </span>
               <div className="flex flex-wrap gap-2 pt-1">
-                {['Sora Lounge Chair', 'Smoked Glass Lamp', 'Stoneware Vessel', 'Leather Weekender', 'Santal & Cèdre'].map(item => (
+                {['Rolex', 'MacBook Pro', 'AirPods Max', 'Sora Lounge Chair', 'Chanel', 'Leather Weekender', 'Nike Air Jordan'].map(item => (
                   <button
                     key={item}
                     onClick={() => setQuery(item)}

@@ -3,68 +3,87 @@ import { useStore } from '../../context/StoreContext';
 import { ArrowUpRight } from 'lucide-react';
 
 export const FeaturedCollections: React.FC = () => {
-  const { setCurrentView, products } = useStore();
+  const { openCatalog, products } = useStore();
 
   const collections = [
     {
       title: 'Sculptural Furniture',
       category: 'Furniture',
-      description: 'Quarter-sawn Japanese oak, monolithic travertine, and mortise-tenon joinery.',
-      image: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1000&q=80'
+      description: 'Quarter-sawn Japanese oak, Roman travertine, and architectural sofas.',
+      image: '/src/assets/images/hero_atelier_living_1791708098217.jpg'
+    },
+    {
+      title: 'Watches & Jewelry',
+      category: 'Watches & Jewelry',
+      description: 'Swiss mechanical chronographs, luxury timepieces, and sculpted eyewear.',
+      image: 'https://cdn.dummyjson.com/product-images/mens-watches/rolex-submariner-watch/1.webp'
+    },
+    {
+      title: 'Electronics & Audio',
+      category: 'Electronics & Audio',
+      description: 'Studio laptops, flagship smartphones, tablets, and high-fidelity audio.',
+      image: 'https://cdn.dummyjson.com/product-images/laptops/apple-macbook-pro-14-inch-space-grey/1.webp'
+    },
+    {
+      title: 'Fine Leather & Bags',
+      category: 'Leather Goods',
+      description: 'Tuscan saddle leather weekenders, structured handbags, and totes.',
+      image: '/src/assets/images/product_leather_bag_1791708127744.jpg'
+    },
+    {
+      title: 'Home & Kitchen',
+      category: 'Home & Kitchen',
+      description: 'Culinary cookware, precision blenders, carbon steel woks, and dining.',
+      image: 'https://cdn.dummyjson.com/product-images/kitchen-accessories/carbon-steel-wok/1.webp'
     },
     {
       title: 'Ambient Lighting',
       category: 'Lighting',
-      description: 'Mouth-blown tinted glass and machined brushed brass luminaires.',
-      image: 'https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?auto=format&fit=crop&w=1000&q=80'
+      description: 'Mouth-blown smoked glass and machined brushed brass luminaires.',
+      image: '/src/assets/images/product_brass_lamp_1791708117701.jpg'
     },
     {
       title: 'Artisanal Ceramics',
       category: 'Ceramics',
-      description: 'Hand-carved stoneware thrown on manual kick-wheels and wood-kiln fired.',
-      image: 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=1000&q=80'
+      description: 'Hand-carved stoneware vessels, botanical planters, and ceramic decor.',
+      image: '/src/assets/images/product_ceramic_vessel_1791708108292.jpg'
     },
     {
-      title: 'Fine Leather & Travel',
-      category: 'Leather Goods',
-      description: 'Vegetable-tanned Tuscan bridle leather hand-burnished for generational patina.',
-      image: 'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=1000&q=80'
+      title: 'Fragrance & Beauty',
+      category: 'Fragrance',
+      description: 'Signature botanical extraits, iconic eau de parfum, and daily care.',
+      image: '/src/assets/images/product_botanical_perfume_1791708136689.jpg'
     }
   ];
 
   const handleSelectCollection = (cat: string) => {
-    setCurrentView('catalog');
-    window.dispatchEvent(new CustomEvent('filter-category', { detail: cat }));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    openCatalog(cat);
   };
 
   return (
     <section className="py-16 sm:py-24 bg-[#FAF9F6]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-12 pb-4 border-b border-[#E8E4DA] gap-4">
           <div>
             <span className="text-xs uppercase tracking-widest text-[#736E65] font-sans font-medium block">
-              Curated Mediums
+              Curated Departments
             </span>
             <h2 className="font-serif text-3xl sm:text-4xl text-[#171614] mt-1 font-light">
-              Craft Disciplines
+              Explore Every Universe
             </h2>
           </div>
           <button
-            onClick={() => {
-              setCurrentView('catalog');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
+            onClick={() => openCatalog('All')}
             className="text-xs uppercase tracking-widest text-[#171614] hover:text-[#B87333] transition-colors font-medium flex items-center gap-1.5 group cursor-pointer"
           >
-            <span>View Full Directory</span>
+            <span>View Full Directory ({products.length} Items)</span>
             <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
           </button>
         </div>
 
-        {/* 4-Card Editorial Grid */}
+        {/* 4-Card Editorial Grid (2 balanced rows) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {collections.map((col) => {
             const count = products.filter(p => p.category === col.category).length;

@@ -7,7 +7,7 @@ export const EditorialStory: React.FC = () => {
 
   return (
     <section id="atelier-story" className="py-20 sm:py-28 bg-[#F4F1EA] border-t border-[#E8E4DA] relative">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full px-4 sm:px-6 lg:px-8">
         
         {/* Editorial Split Row */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">

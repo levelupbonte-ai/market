@@ -19,7 +19,7 @@ export const HeroSection: React.FC = () => {
 
   return (
     <section className="relative overflow-hidden bg-[#FAF9F6] border-b border-[#E8E4DA]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20">
+      <div className="w-full px-4 sm:px-6 lg:px-8 py-12 lg:py-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
           
           {/* Left Editorial Narrative */}

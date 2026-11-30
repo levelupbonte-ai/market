@@ -17,6 +17,8 @@ export const SeoHead: React.FC = () => {
       description = selectedProduct.seoDescription || selectedProduct.shortDescription;
     } else if (currentView === 'checkout') {
       title = `Secure Checkout | ${settings.storeName}`;
+    } else if (currentView === 'login') {
+      title = `Connexion & Compte Local | ${settings.storeName}`;
     }
 
     document.title = title;

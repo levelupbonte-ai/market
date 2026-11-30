@@ -21,13 +21,15 @@ export const CustomerAccountModal: React.FC = () => {
     isAccountModalOpen,
     setIsAccountModalOpen,
     user,
+    isAuthenticated,
     orders,
     wishlist,
     products,
     toggleWishlist,
     addToCart,
-    setCurrentView,
-    openProductDetail,
+    openAuthPage,
+    logoutAccount,
+    addSavedAddress,
     showToast
   } = useStore();
 
@@ -38,9 +40,9 @@ export const CustomerAccountModal: React.FC = () => {
   // Address form state
   const [showAddAddress, setShowAddAddress] = useState(false);
   const [newAddress, setNewAddress] = useState<ShippingAddress>({
-    fullName: user.fullName,
-    email: user.email,
-    phone: '+1 (212) 555-0199',
+    fullName: user.id === 'guest' ? '' : user.fullName,
+    email: user.id === 'guest' ? '' : user.email,
+    phone: '',
     addressLine1: '',
     city: '',
     state: '',
@@ -51,7 +53,7 @@ export const CustomerAccountModal: React.FC = () => {
   if (!isAccountModalOpen) return null;
 
   const userOrders = orders.filter(
-    o => o.customer.email.toLowerCase() === user.email.toLowerCase() || o.customer.id === user.id
+    o => o.customer.email.toLowerCase() === user.email.toLowerCase() || (o.customer.id && o.customer.id === user.id)
   );
 
   const wishlistedProducts = products.filter(p => wishlist.includes(p.id));
@@ -79,6 +81,7 @@ export const CustomerAccountModal: React.FC = () => {
         }
       }
     }
+    setIsAccountModalOpen(false);
     showToast('Items Added', `${addedCount} items added to your shopping bag.`, 'success');
   };
 
@@ -94,25 +97,45 @@ export const CustomerAccountModal: React.FC = () => {
         <div className="w-screen max-w-2xl bg-[#FAF9F6] border-l border-[#E8E4DA] shadow-2xl flex flex-col justify-between animate-in slide-in-from-right duration-300">
           
           {/* Header */}
-          <div className="p-6 border-b border-[#E8E4DA] flex items-center justify-between">
-            <div>
-              <div className="flex items-center gap-2">
+          <div className="p-6 border-b border-[#E8E4DA] flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="font-serif text-2xl text-[#171614] font-light">My Account</h2>
                 <span className="text-[10px] uppercase tracking-widest text-[#B87333] font-semibold bg-[#F4F1EA] px-2 py-0.5 border border-[#E8E4DA]">
-                  Client Account
+                  {isAuthenticated ? 'Session Locale Active' : 'Mode Visiteur'}
                 </span>
               </div>
-              <p className="text-xs text-[#736E65] font-sans mt-0.5">
+              <p className="text-xs text-[#736E65] font-sans mt-0.5 truncate">
                 {user.fullName} · {user.email}
               </p>
             </div>
-            <button
-              onClick={() => setIsAccountModalOpen(false)}
-              className="p-2 text-[#736E65] hover:text-[#171614] transition-colors"
-              aria-label="Close client portal"
-            >
-              <X className="w-5 h-5 stroke-[1.5]" />
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              {isAuthenticated ? (
+                <button
+                  onClick={logoutAccount}
+                  className="px-3 py-1.5 border border-[#E8E4DA] bg-white hover:bg-[#F4F1EA] text-[11px] font-semibold uppercase tracking-wider text-[#171614] transition-colors cursor-pointer"
+                >
+                  Déconnexion
+                </button>
+              ) : (
+                <button
+                  onClick={() => {
+                    setIsAccountModalOpen(false);
+                    openAuthPage('login');
+                  }}
+                  className="px-3 py-1.5 bg-[#171614] text-white hover:bg-[#2E2B27] text-[11px] font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                >
+                  Connexion / Créer
+                </button>
+              )}
+              <button
+                onClick={() => setIsAccountModalOpen(false)}
+                className="p-2 text-[#736E65] hover:text-[#171614] transition-colors cursor-pointer"
+                aria-label="Close client portal"
+              >
+                <X className="w-5 h-5 stroke-[1.5]" />
+              </button>
+            </div>
           </div>
 
           {/* Navigation Tabs */}
@@ -289,26 +312,110 @@ export const CustomerAccountModal: React.FC = () => {
                 <div className="flex justify-between items-center">
                   <h4 className="font-serif text-lg text-[#171614]">Saved Delivery Residences</h4>
                   <button
-                    onClick={() => setShowAddAddress(!showAddAddress)}
-                    className="text-xs font-semibold uppercase text-[#171614] hover:text-[#B87333] flex items-center gap-1"
+                    onClick={() => {
+                      if (!isAuthenticated) {
+                        setIsAccountModalOpen(false);
+                        openAuthPage('register');
+                        return;
+                      }
+                      setNewAddress({
+                        fullName: user.fullName,
+                        email: user.email,
+                        phone: '',
+                        addressLine1: '',
+                        city: '',
+                        state: '',
+                        postalCode: '',
+                        country: 'United States'
+                      });
+                      setShowAddAddress(!showAddAddress);
+                    }}
+                    className="text-xs font-semibold uppercase text-[#171614] hover:text-[#B87333] flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>Add New Address</span>
+                    <span>{isAuthenticated ? 'Add New Address' : 'Créer un compte pour enregistrer'}</span>
                   </button>
                 </div>
 
-                {user.savedAddresses.map((addr, idx) => (
-                  <div key={idx} className="p-4 bg-white border border-[#E8E4DA] text-xs space-y-1">
-                    <div className="flex justify-between items-start">
-                      <strong className="text-[#171614] font-sans">{addr.fullName}</strong>
-                      <span className="text-[10px] text-[#B87333] uppercase tracking-wider font-semibold">Primary</span>
+                {showAddAddress && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      addSavedAddress(newAddress);
+                      setShowAddAddress(false);
+                      setNewAddress({
+                        fullName: user.fullName,
+                        email: user.email,
+                        phone: '',
+                        addressLine1: '',
+                        city: '',
+                        state: '',
+                        postalCode: '',
+                        country: 'United States'
+                      });
+                    }}
+                    className="p-4 bg-[#F4F1EA] border border-[#E8E4DA] space-y-3 text-xs"
+                  >
+                    <input
+                      type="text"
+                      required
+                      value={newAddress.addressLine1}
+                      onChange={e => setNewAddress({ ...newAddress, addressLine1: e.target.value })}
+                      placeholder="Adresse (rue, bâtiment, étage)"
+                      className="w-full bg-white border border-[#E8E4DA] px-3 py-2 text-xs focus:outline-none focus:border-[#171614]"
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        required
+                        value={newAddress.city}
+                        onChange={e => setNewAddress({ ...newAddress, city: e.target.value })}
+                        placeholder="Ville"
+                        className="w-full bg-white border border-[#E8E4DA] px-3 py-2 text-xs focus:outline-none focus:border-[#171614]"
+                      />
+                      <input
+                        type="text"
+                        required
+                        value={newAddress.postalCode}
+                        onChange={e => setNewAddress({ ...newAddress, postalCode: e.target.value })}
+                        placeholder="Code postal"
+                        className="w-full bg-white border border-[#E8E4DA] px-3 py-2 text-xs focus:outline-none focus:border-[#171614]"
+                      />
                     </div>
-                    <p className="text-[#736E65]">{addr.addressLine1}</p>
-                    <p className="text-[#736E65]">{addr.city}, {addr.state} {addr.postalCode}</p>
-                    <p className="text-[#736E65]">{addr.country}</p>
-                    <p className="text-[#171614] pt-1">Tel: {addr.phone}</p>
-                  </div>
-                ))}
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowAddAddress(false)}
+                        className="px-3 py-1.5 border border-[#E8E4DA] bg-white text-xs cursor-pointer"
+                      >
+                        Annuler
+                      </button>
+                      <button
+                        type="submit"
+                        className="px-4 py-1.5 bg-[#171614] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer"
+                      >
+                        Enregistrer
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {user.savedAddresses.length === 0 ? (
+                  <p className="text-xs text-[#736E65] py-4">Aucune adresse enregistrée dans cette session.</p>
+                ) : (
+                  user.savedAddresses.map((addr, idx) => (
+                    <div key={idx} className="p-4 bg-white border border-[#E8E4DA] text-xs space-y-1">
+                      <div className="flex justify-between items-start">
+                        <strong className="text-[#171614] font-sans">{addr.fullName}</strong>
+                        <span className="text-[10px] text-[#B87333] uppercase tracking-wider font-semibold">Primary</span>
+                      </div>
+                      <p className="text-[#736E65]">{addr.addressLine1}</p>
+                      <p className="text-[#736E65]">{addr.city}, {addr.state} {addr.postalCode}</p>
+                      <p className="text-[#736E65]">{addr.country}</p>
+                      <p className="text-[#171614] pt-1">Tel: {addr.phone}</p>
+                    </div>
+                  ))
+                )}
               </div>
             )}
 
