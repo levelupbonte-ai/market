@@ -10,7 +10,7 @@ export const FeaturedCollections: React.FC = () => {
       title: 'Sculptural Furniture',
       category: 'Furniture',
       description: 'Quarter-sawn Japanese oak, Roman travertine, and architectural sofas.',
-      image: '/src/assets/images/hero_atelier_living_1791708098217.jpg'
+      image: '/assets/images/hero_atelier_living_1791708098217.jpg'
     },
     {
       title: 'Watches & Jewelry',
@@ -28,7 +28,7 @@ export const FeaturedCollections: React.FC = () => {
       title: 'Fine Leather & Bags',
       category: 'Leather Goods',
       description: 'Tuscan saddle leather weekenders, structured handbags, and totes.',
-      image: '/src/assets/images/product_leather_bag_1791708127744.jpg'
+      image: '/assets/images/product_leather_bag_1791708127744.jpg'
     },
     {
       title: 'Home & Kitchen',
@@ -40,19 +40,19 @@ export const FeaturedCollections: React.FC = () => {
       title: 'Ambient Lighting',
       category: 'Lighting',
       description: 'Mouth-blown smoked glass and machined brushed brass luminaires.',
-      image: '/src/assets/images/product_brass_lamp_1791708117701.jpg'
+      image: '/assets/images/product_brass_lamp_1791708117701.jpg'
     },
     {
       title: 'Artisanal Ceramics',
       category: 'Ceramics',
       description: 'Hand-carved stoneware vessels, botanical planters, and ceramic decor.',
-      image: '/src/assets/images/product_ceramic_vessel_1791708108292.jpg'
+      image: '/assets/images/product_ceramic_vessel_1791708108292.jpg'
     },
     {
       title: 'Fragrance & Beauty',
       category: 'Fragrance',
       description: 'Signature botanical extraits, iconic eau de parfum, and daily care.',
-      image: '/src/assets/images/product_botanical_perfume_1791708136689.jpg'
+      image: '/assets/images/product_botanical_perfume_1791708136689.jpg'
     }
   ];
 

@@ -100,7 +100,7 @@ export const INITIAL_ORDERS: Order[] = [
         variantName: 'Natural White Oak / Cream Bouclé',
         price: 1850,
         quantity: 1,
-        image: '/src/assets/images/hero_atelier_living_1791708098217.jpg',
+        image: '/assets/images/hero_atelier_living_1791708098217.jpg',
         sku: 'AUR-FUR-SRA-01',
         category: 'Furniture',
         maxStock: 7
@@ -112,7 +112,7 @@ export const INITIAL_ORDERS: Order[] = [
         variantName: 'Matte Ivory Chalk Slip',
         price: 420,
         quantity: 1,
-        image: '/src/assets/images/product_ceramic_vessel_1791708108292.jpg',
+        image: '/assets/images/product_ceramic_vessel_1791708108292.jpg',
         sku: 'AUR-CRM-WBI-01',
         category: 'Ceramics',
         maxStock: 9
@@ -177,7 +177,7 @@ export const INITIAL_ORDERS: Order[] = [
         variantName: 'Natural Cognac Saddle Leather',
         price: 1250,
         quantity: 1,
-        image: '/src/assets/images/product_leather_bag_1791708127744.jpg',
+        image: '/assets/images/product_leather_bag_1791708127744.jpg',
         sku: 'AUR-LTH-PLR-01',
         category: 'Leather Goods',
         maxStock: 8

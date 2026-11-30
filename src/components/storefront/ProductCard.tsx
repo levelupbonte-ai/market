@@ -51,7 +51,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           onError={(e) => {
             const target = e.currentTarget;
             target.onerror = null;
-            target.src = '/src/assets/images/hero_atelier_living_1791708098217.jpg';
+            target.src = '/assets/images/hero_atelier_living_1791708098217.jpg';
           }}
           className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
           loading="lazy"

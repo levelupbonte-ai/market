@@ -404,7 +404,7 @@ export const ProductDetailPage: React.FC = () => {
                 onError={(e) => {
                   const target = e.currentTarget;
                   target.onerror = null;
-                  target.src = '/src/assets/images/hero_atelier_living_1791708098217.jpg';
+                  target.src = '/assets/images/hero_atelier_living_1791708098217.jpg';
                 }}
                 className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
               />
