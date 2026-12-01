@@ -181,6 +181,9 @@ export const Footer: React.FC = () => {
           <p>© {new Date().getFullYear()} {settings.storeName} ATELIER INC. ALL RIGHTS RESERVED.</p>
           <div className="flex items-center gap-6">
             <span>SLOW CRAFT · SUSTAINABLE PRODUCTION</span>
+            <a href="https://levelup-ecosystem.com" target="_blank" rel="noopener" className="uppercase underline underline-offset-2 hover:text-[#FAF9F6] transition-colors">
+              Created by LevelUp
+            </a>
           </div>
         </div>
 
