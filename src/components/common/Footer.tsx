@@ -180,7 +180,7 @@ export const Footer: React.FC = () => {
         {/* Bottom Credits */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-[#FAF9F6]/40 gap-4">
           <p>© {new Date().getFullYear()} {settings.storeName} ATELIER INC. ALL RIGHTS RESERVED.</p>
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center justify-end gap-6 self-end sm:self-auto">
             <span>SLOW CRAFT · SUSTAINABLE PRODUCTION</span>
             <LevelUpBuiltBy source="aurelia.levelup-ecosystem.com" />
           </div>
